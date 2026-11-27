@@ -1,0 +1,44 @@
+---
+import { allPosts } from '../lib/posts';
+
+interface Props { heading?: boolean }
+const { heading = true } = Astro.props;
+const posts = await allPosts();
+const count = (c: string) => posts.filter((p) => p.data.category === c).length;
+---
+<section class="about grid" aria-labelledby={heading ? 'about-h' : undefined}>
+  {heading && <h2 id="about-h">About</h2>}
+  <dl class="facts" data-rise>
+    <div><dt>Based in</dt><dd>Seoul</dd></div>
+    <div><dt>Writing since</dt><dd>2017</dd></div>
+    <div><dt>Reach me</dt><dd><a href="mailto:hmshin0206@gmail.com">hmshin0206@gmail.com</a></dd></div>
+  </dl>
+  <p class="bio" data-rise>
+    I'm Heather Shin, a global marketer and product strategist who likes building digital experiences that cross
+    borders. I built consumer tech at <a href="/work/">LG</a>,
+    helped scale a messaging platform at <a href="/work/">LINE+</a>,
+    and now lead Web3 initiatives at Kaia. This site is my living portfolio and the
+    place where I think in public.
+  </p>
+  <p class="record-label">The record</p>
+  <div class="records" data-rise>
+    <div>
+      <h3>Career</h3>
+      <ul>
+        <li><span>Kaia</span><span>Now</span></li>
+        <li><span>LINE+</span><span>From 2018</span></li>
+        <li><span>Johns Hopkins Carey, MS Marketing</span><span>2017</span></li>
+        <li><span>LG Electronics</span><span>2011 – 2016</span></li>
+      </ul>
+    </div>
+    <div>
+      <h3>Writing</h3>
+      <ul>
+        <li><a href="/essays/">Essays</a><span>{count('essays')}</span></li>
+        <li><a href="/study-notes/">Study notes</a><span>{count('study')}</span></li>
+        <li><a href="/build-log/">Build log</a><span>{count('build') || 'Soon'}</span></li>
+        <li><a href="/archive/">Everyday and exhibitions</a><span>{count('life')}</span></li>
+      </ul>
+    </div>
+  </div>
+</section>

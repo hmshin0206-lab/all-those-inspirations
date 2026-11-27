@@ -1,28 +1,19 @@
 ---
 import { getEntry, render } from 'astro:content';
 import Base from '../layouts/Base.astro';
+import WorkStrips from '../components/WorkStrips.astro';
 
-// Edit the career summary here; the campaign gallery below it lives in src/content/pages/portfolio.md.
-const jobs = [
-  { when: 'Now', where: 'Kaia', what: 'Leading Web3 initiatives.' },
-  { when: '2018 —', where: 'LINE+', what: 'Scaling messaging platforms: global and Japan feature marketing.' },
-  { when: '2017', where: 'Johns Hopkins Carey Business School', what: 'MS in Marketing. This blog started here, as a Design Leadership class assignment.' },
-  { when: '2011 — 2016', where: 'LG Electronics', what: 'Building consumer tech.' },
-];
 const { Content } = await render((await getEntry('pages', 'portfolio'))!);
 ---
 <Base title="Work" description="Heather Shin's career and selected work.">
-  <header class="page-head">
-    <p class="kicker">All Those Inspirations</p>
-    <h1><span class="mark" data-annotate="circle" data-color="#C2553A">Work</span></h1>
-    <p class="lede">Consumer tech at LG, messaging platforms at LINE+, Web3 at Kaia. A record of work across product, growth, and storytelling.</p>
+  <header class="page-head grid">
+    <h1 data-rise>Work</h1>
+    <p>Consumer tech at LG, messaging platforms at LINE+, Web3 at Kaia: fifteen years across product, growth and storytelling.</p>
+    <span class="count">2011 – now</span>
   </header>
-  <section class="timeline">
-    {jobs.map((j) => (
-      <div class="job"><span>{j.when}</span><div><b>{j.where}</b><p>{j.what}</p></div></div>
-    ))}
-  </section>
-  <div class="post-grid">
+  <WorkStrips link={false} />
+  <section class="post-body flip grid" aria-labelledby="archive-h">
+    <aside><h2 id="archive-h">Campaign archive</h2><p>Videos and promotion pages from the campaigns above, as first published on the old blog.</p></aside>
     <div class="prose"><Content /></div>
-  </div>
+  </section>
 </Base>

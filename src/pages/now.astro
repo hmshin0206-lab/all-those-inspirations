@@ -1,15 +1,14 @@
 ---
-import { getEntry, render } from 'astro:content';
 import Base from '../layouts/Base.astro';
-
-const { Content } = await render((await getEntry('pages', 'about'))!);
+import WorkStrips from '../components/WorkStrips.astro';
+import About from '../components/About.astro';
 ---
-<Base title="Now" description="About Heather Shin.">
-  <header class="page-head">
-    <p class="kicker">All Those Inspirations</p>
-    <h1><span class="mark" data-annotate="line">Now</span><span class="hand">& about me</span></h1>
+<Base title="About" description="About Heather Shin.">
+  <header class="page-head grid">
+    <h1 data-rise>About Heather</h1>
+    <p>Global marketer and product strategist, based in Seoul. Writing here since 2017.</p>
+    <span class="count"><a href="mailto:hmshin0206@gmail.com">hmshin0206@gmail.com</a></span>
   </header>
-  <div class="post-grid">
-    <div class="prose"><Content /></div>
-  </div>
+  <About heading={false} />
+  <WorkStrips />
 </Base>

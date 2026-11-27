@@ -1,0 +1,14 @@
+---
+import { postUrl, thumbOf, fmtDate, type Post } from '../lib/posts';
+
+interface Props { post: Post; value?: string }
+const { post, value } = Astro.props;
+const thumb = thumbOf(post);
+---
+<li>
+  <a class="row" href={postUrl(post)} data-preview={thumb?.full}>
+    {thumb ? <img class="dot" src={thumb.src} alt="" width="16" height="16" loading="lazy" /> : <span class="dot" aria-hidden="true"></span>}
+    <span class="t">{post.data.title}</span>
+    <span class="v">{value ?? fmtDate(post.data.date)}</span>
+  </a>
+</li>

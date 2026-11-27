@@ -1,7 +1,8 @@
 ---
 import Base from '../../layouts/Base.astro';
-import PostRow from '../../components/PostRow.astro';
-import { allPosts, SECTIONS } from '../../lib/posts';
+import MiniSheet from '../../components/MiniSheet.astro';
+import Row from '../../components/Row.astro';
+import { allPosts, thumbOf, SECTIONS } from '../../lib/posts';
 
 export function getStaticPaths() {
   return SECTIONS.map((section) => ({ params: { section: section.slug }, props: { section } }));
@@ -9,18 +10,42 @@ export function getStaticPaths() {
 const { section } = Astro.props;
 const posts = (await allPosts()).filter((p) => p.data.category === section.category);
 const years = [...new Set(posts.map((p) => p.data.date.getFullYear()))];
+const first = posts.find((p) => thumbOf(p));
+// Until the log has entries, show the closest things already written: the posts about working with AI tools.
+const nearby = posts.length ? [] : (await allPosts()).filter((p) => p.data.topics.includes('AI'));
 ---
 <Base title={section.title} description={section.blurb}>
-  <header class="page-head">
-    <p class="kicker">All Those Inspirations</p>
-    <h1><span class="mark" data-annotate="line">{section.title}</span>{posts.length > 0 && <span class="hand">{posts.length} notes</span>}</h1>
-    <p class="lede">{section.blurb}</p>
+  <header class="page-head grid">
+    <h1 data-rise>{section.title}</h1>
+    <p>{section.blurb}</p>
+    {posts.length > 0 && <span class="count">{posts.length} posts, {years.at(-1)} – {years[0]}</span>}
+    {section.category === 'build' && posts.length === 0 && (
+      <p class="empty">First up is Haru, a planner app I am building with AI tools, from the first sketch to the version I use every day. The log starts with its first milestone.</p>
+    )}
   </header>
-  {years.map((y) => (
-    <section class="year">
-      <span>{y}</span>
-      <div>{posts.filter((p) => p.data.date.getFullYear() === y).map((p) => <PostRow post={p} show={section.category === 'essays' ? 'date' : 'stage'} meta />)}</div>
+  <MiniSheet posts={posts.length ? posts : nearby} />
+  {nearby.length > 0 && (
+    <section class="index grid" aria-labelledby="nearby-h">
+      <div class="years">
+        <span id="nearby-h">Meanwhile</span>
+        <ul class="rows" data-rise>{nearby.map((p) => <Row post={p} />)}</ul>
+      </div>
     </section>
-  ))}
-  {posts.length === 0 && <section class="year"><span>soon</span><div class="hand">First entry coming soon</div></section>}
+  )}
+  {posts.length > 0 && (
+    <div class="index grid" data-index>
+      <div class="years">
+        {years.map((y) => (
+          <>
+            <span>{y}</span>
+            <ul class="rows" data-rise>{posts.filter((p) => p.data.date.getFullYear() === y).map((p) => <Row post={p} />)}</ul>
+          </>
+        ))}
+      </div>
+      <figure class="preview" aria-hidden="true">
+        {first && <img src={thumbOf(first)!.full} alt="" />}
+        <p>{first?.data.title}</p>
+      </figure>
+    </div>
+  )}
 </Base>
