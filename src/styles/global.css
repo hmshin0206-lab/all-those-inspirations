@@ -273,7 +273,7 @@ body.bare { overflow: hidden; }
 }
 .graph-card b { font-size: var(--step-body); font-weight: 500; line-height: 1.25; }
 .graph-card span { color: var(--muted); }
-.graph-card .tags { color: #c6d0e4; }
+.graph-card .tags { color: #e6dca8; }
 .graph-card em { font-style: normal; margin-top: 6px; color: var(--ink); text-decoration: underline; text-underline-offset: 0.2em; }
 .home-intro { position: absolute; left: var(--m); bottom: clamp(24px, 4vw, 48px); z-index: 2; max-width: 34em; pointer-events: none; }
 .home-intro h1 { font-size: var(--step-display); font-weight: 700; letter-spacing: -0.03em; line-height: 0.9; }

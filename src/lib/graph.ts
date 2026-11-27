@@ -84,7 +84,7 @@ export function buildGraph(posts: Post[]) {
     meta: `${CATEGORY_LABEL[p.data.category]} · ${fmtDate(p.data.date)} · ${readingMinutes(p)} min read`,
     category: p.data.category,
     topics: p.data.topics,
-    r: +(2.2 + Math.sqrt(readingMinutes(p)) * 0.9).toFixed(2),
+    r: +(1.3 + Math.sqrt(readingMinutes(p)) * 0.55).toFixed(2),
     pos: [...anchor[i]] as [number, number, number],
   }));
 
@@ -93,7 +93,7 @@ export function buildGraph(posts: Post[]) {
   for (const t of topics) {
     const members = posts.map((p, i) => (p.data.topics.includes(t) ? i : -1)).filter((i) => i >= 0);
     const c = [0, 1, 2].map((k) => members.reduce((s, i) => s + anchor[i][k], 0) / members.length) as [number, number, number];
-    const hub = nodes.push({ kind: 'topic', label: t, meta: `${members.length} posts`, topics: [t], r: 4 + Math.sqrt(members.length), pos: c.map((x, k) => x * 1.8 + Math.sin(nodes.length * 2.1 + k) * 0.25) as [number, number, number] }) - 1;
+    const hub = nodes.push({ kind: 'topic', label: t, meta: `${members.length} posts`, topics: [t], r: 3 + Math.sqrt(members.length) * 0.6, pos: c.map((x, k) => x * 1.8 + Math.sin(nodes.length * 2.1 + k) * 0.25) as [number, number, number] }) - 1;
     for (const i of members) links.push([hub, i, 0]);
   }
 
