@@ -1,6 +1,5 @@
 ---
 import Base from '../../layouts/Base.astro';
-import MiniSheet from '../../components/MiniSheet.astro';
 import Row from '../../components/Row.astro';
 import { allPosts, thumbOf, SECTIONS } from '../../lib/posts';
 
@@ -23,7 +22,6 @@ const nearby = posts.length ? [] : (await allPosts()).filter((p) => p.data.topic
       <p class="empty">First up is Haru, a planner app I am building with AI tools, from the first sketch to the version I use every day. The log starts with its first milestone.</p>
     )}
   </header>
-  <MiniSheet posts={posts.length ? posts : nearby} />
   {nearby.length > 0 && (
     <section class="index grid" aria-labelledby="nearby-h">
       <div class="years">

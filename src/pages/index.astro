@@ -1,133 +1,21 @@
 ---
 import Base from '../layouts/Base.astro';
-import Row from '../components/Row.astro';
-import WorkStrips from '../components/WorkStrips.astro';
-import About from '../components/About.astro';
-import { allPosts, related, postUrl, fmtDate, framesOf, frameWidth, SECTIONS, type Post } from '../lib/posts';
+import Constellation from '../components/Constellation.astro';
+import { allPosts } from '../lib/posts';
+import { buildGraph } from '../lib/graph';
 
 const posts = await allPosts();
-const pictured = posts.filter((p) => framesOf(p.id).length);
-const frameCount = pictured.reduce((n, p) => n + Math.min(4, framesOf(p.id).length), 0);
-
-// The sheet runs newest first. The first run of each year carries the year; years with nothing published
-// stand in the sheet as a blank frame.
-type Item = { gap: string } | { post: Post; year?: number };
-const items: Item[] = [];
-let last: number | undefined;
-for (const p of pictured) {
-  const y = p.data.date.getFullYear();
-  if (last && last - y > 1) items.push({ gap: last - y === 2 ? String(y + 1) : `${y + 1} – ${last - 1}` });
-  items.push({ post: p, year: y !== last ? y : undefined });
-  last = y;
-}
-const portrait = framesOf('what-happens-when-curiosity-meets-execution')[0];
-const groups = SECTIONS.filter((s) => s.category !== 'build').map((s) => ({ ...s, list: posts.filter((p) => p.data.category === s.category) }));
+const { nodes, links } = buildGraph(posts);
+const years = [...new Set(posts.map((p) => p.data.date.getFullYear()))];
 ---
-<Base>
-  <header class="band grid">
-    <h1>Heather Shin</h1>
-    <p class="who" data-rise>Product-minded marketer leading Web3 initiatives at Kaia, in Seoul.</p>
-    <div class="what" data-rise>
-      <p>Notes on tech, change and growth, written since 2017 and kept here in full.</p>
-      <p class="links"><a href="/work/">Selected work</a><a href="https://www.linkedin.com/in/heemyung-shin-71284b47/">LinkedIn</a></p>
+<Base tone="dark" bare>
+  <section class="home">
+    <Constellation nodes={nodes} links={links} />
+    <div class="home-intro">
+      <h1 data-rise>Heather Shin</h1>
+      <p data-rise>Product-minded marketer leading Web3 initiatives at Kaia. Each point is one of the {posts.length} posts I have written since {years.at(-1)}, placed by a machine reading of their words, so posts that think alike sit together.</p>
+      <p class="home-links" data-rise><a href="/work/">Selected work</a><a href="/archive/">Every post, as a list</a></p>
     </div>
-    <ul class="muted" data-rise>
-      <li>LG Electronics, 2011 – 2016</li>
-      <li>Johns Hopkins Carey, 2017</li>
-      <li>LINE+, from 2018</li>
-    </ul>
-  </header>
-
-  <section class="sheet" aria-labelledby="sheet-h">
-    <h2 id="sheet-h">Nine years of posts, in pictures <span>newest first</span></h2>
-    <div class="runs" data-sheet>
-      {items.map((it) => {
-        if ('gap' in it) return (
-          <div class="run blank" data-rise>
-            <span class="run-title"><b>{it.gap}</b></span>
-            <span class="frame-blank">Nothing published</span>
-          </div>
-        );
-        const p = it.post;
-        const near = related(p, posts);
-        return (
-          <a class="run" data-rise href={postUrl(p)} data-id={p.id} data-near={near.map((n) => n.id).join(' ')}
-             data-near-titles={near.map((n) => n.data.title).join('|')} data-when={fmtDate(p.data.date)}>
-            <span class="run-title">{it.year && <b>{it.year}</b>}{p.data.title}</span>
-            <span class="frames">
-              {framesOf(p.id).slice(0, 4).map((f) => (
-                <img src={f.src} alt="" width={frameWidth(f, 128)} height="128" loading="lazy" style={`aspect-ratio:${frameWidth(f, 128)}/128`} />
-              ))}
-            </span>
-          </a>
-        );
-      })}
-    </div>
-    <p class="caption" aria-live="polite">
-      <span data-cap>{pictured.length} of {posts.length} posts carry pictures, {frameCount} frames in all.</span>
-      <a class="hint" href="/archive/">Every post, as a list</a>
-    </p>
+    <p class="home-hint">Drag to turn · scroll to zoom · click a point to read</p>
   </section>
-
-  <section class="tiles" aria-labelledby="slogan">
-    <div class="tile tile-a" data-rise><h2 id="slogan">Curiosity meets execution</h2></div>
-    <div class="tile tile-b" data-rise aria-hidden="true">2017</div>
-    <div class="tile tile-c" data-rise>{portrait && <img src={portrait.full} alt="Illustrated self-portrait of Heather taking a mirror photo in a café" />}</div>
-  </section>
-  <div class="story grid">
-    <h3 data-rise>How it started</h3>
-    <p data-rise>
-      This blog began in 2017 as a class assignment. I was studying marketing at Johns Hopkins, and a Design
-      Leadership course asked us to reflect on each week in public. I expected one post. Nine years later there are {posts.length},
-      written across consumer tech at LG Electronics, a messaging platform at LINE+ and Web3 at Kaia.
-      Some are finished essays, some are study notes that are still growing, and soon there will be a log of things
-      I build with AI tools. I keep coming back to writing to reflect, to refine and to connect.
-    </p>
-  </div>
-
-  <section class="lists grid" aria-labelledby="latest-h">
-    <h2 id="latest-h">Latest writing</h2>
-    {groups.map((g) => (
-      <div class="group" data-rise>
-        <h3>{g.title}</h3>
-        <ul class="rows">{g.list.slice(0, 7).map((p) => <Row post={p} />)}</ul>
-        <a class="more" href={`/${g.slug}/`}>All {g.list.length} {g.title.toLowerCase()}</a>
-      </div>
-    ))}
-  </section>
-
-  <WorkStrips />
-  <About />
 </Base>
-
-<script>
-  // The live thing: pointing at a run lights it and the three posts closest to it in wording.
-  const runs = document.querySelector<HTMLElement>('[data-sheet]');
-  const cap = document.querySelector<HTMLElement>('[data-cap]');
-  if (runs && cap) {
-    const resting = cap.innerHTML;
-    const byId = new Map([...runs.querySelectorAll<HTMLElement>('.run')].map((r) => [r.dataset.id!, r]));
-    const clear = () => {
-      runs.classList.remove('is-pointing');
-      runs.querySelectorAll('.is-on, .is-near').forEach((r) => r.classList.remove('is-on', 'is-near'));
-      cap.innerHTML = resting;
-    };
-    const point = (run: HTMLElement | null) => {
-      if (!run || run.classList.contains('is-on')) return;
-      clear();
-      runs.classList.add('is-pointing');
-      run.classList.add('is-on');
-      run.dataset.near!.split(' ').forEach((id) => byId.get(id)?.classList.add('is-near'));
-      const title = run.querySelector('.run-title')!.textContent;
-      const near = run.dataset.nearTitles!.split('|').join('; ');
-      cap.innerHTML = '';
-      const b = document.createElement('b');
-      b.textContent = `${title}, ${run.dataset.when}.`;
-      cap.append(b, ` Closest in wording: ${near}.`);
-    };
-    runs.addEventListener('pointerover', (e) => { if (e.pointerType !== 'touch') point((e.target as HTMLElement).closest('.run')); });
-    runs.addEventListener('pointerleave', clear);
-    runs.addEventListener('focusin', (e) => point((e.target as HTMLElement).closest('.run')));
-    runs.addEventListener('focusout', (e) => { if (!runs.contains(e.relatedTarget as Node)) clear(); });
-  }
-</script>

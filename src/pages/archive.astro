@@ -1,6 +1,5 @@
 ---
 import Base from '../layouts/Base.astro';
-import MiniSheet from '../components/MiniSheet.astro';
 import Row from '../components/Row.astro';
 import { allPosts, thumbOf, CATEGORY_LABEL } from '../lib/posts';
 
@@ -14,7 +13,6 @@ const first = posts.find((p) => thumbOf(p));
     <p>All {posts.length} posts so far, essays and study notes alongside everyday and exhibition notes.</p>
     <span class="count">{years.at(-1)} – {years[0]}</span>
   </header>
-  <MiniSheet posts={posts} />
   <div class="index grid" data-index>
     <div class="years">
       {years.map((y) => (

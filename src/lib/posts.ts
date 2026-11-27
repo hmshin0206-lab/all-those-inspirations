@@ -36,7 +36,7 @@ export function readingMinutes(p: Post) {
 
 // Related posts by TF-IDF cosine similarity, computed at build time.
 const STOP = new Set('that this with have from they were what when your about would there their which will been more some than them then into also just like because could other these those very much only over such most many even being after before while where every through'.split(' '));
-const tokens = (p: Post) =>
+export const tokens = (p: Post) =>
   `${p.data.title} ${p.data.title} ${p.data.title} ${plain(p.body ?? '')}`.toLowerCase().match(/[a-z가-힣]{4,}/g)?.filter((w) => !STOP.has(w)) ?? [];
 
 let vectors: Map<string, Map<string, number>> | undefined;

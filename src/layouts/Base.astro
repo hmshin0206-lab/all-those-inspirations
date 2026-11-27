@@ -1,9 +1,9 @@
 ---
 import '../styles/global.css';
 
-interface Props { title?: string; description?: string; image?: string }
+interface Props { title?: string; description?: string; image?: string; tone?: 'light' | 'dark'; bare?: boolean }
 const SITE = 'All Those Inspirations';
-const { title, description = "Heather Shin's notes on tech, change, and growth.", image } = Astro.props;
+const { title, description = "Heather Shin's notes on tech, change, and growth.", image, tone = 'light', bare = false } = Astro.props;
 const nav = [['Essays', '/essays/'], ['Study Notes', '/study-notes/'], ['Build Log', '/build-log/'], ['Work', '/work/'], ['About', '/now/']];
 const here = Astro.url.pathname;
 ---
@@ -23,7 +23,7 @@ const here = Astro.url.pathname;
     <link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,700&display=swap" rel="stylesheet" />
     <script is:inline>document.documentElement.classList.add('js');</script>
   </head>
-  <body>
+  <body class:list={{ dark: tone === 'dark', bare }}>
     <header class="nav">
       <a class="wordmark" href="/">Heather Shin</a>
       <nav aria-label="Main">
@@ -32,7 +32,7 @@ const here = Astro.url.pathname;
       </nav>
     </header>
     <main><slot /></main>
-    <footer class="foot">
+    {!bare && <footer class="foot">
       <span>{SITE}, notes since 2017</span>
       <nav aria-label="Elsewhere">
         <a href="/archive/">Archive</a>
@@ -41,7 +41,7 @@ const here = Astro.url.pathname;
         <a href="mailto:hmshin0206@gmail.com">Email</a>
       </nav>
       <span>© {new Date().getFullYear()} Heather Shin</span>
-    </footer>
+    </footer>}
     <script>
       // Long-form text rises paragraph by paragraph past the first screen.
       document.querySelectorAll('.prose > *').forEach((el) => { if (el.getBoundingClientRect().top > innerHeight) el.setAttribute('data-rise', ''); });

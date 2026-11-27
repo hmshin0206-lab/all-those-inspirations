@@ -1,0 +1,207 @@
+---
+import type { GraphNode, GraphLink } from '../lib/graph';
+
+interface Props { nodes: GraphNode[]; links: GraphLink[] }
+const { nodes, links } = Astro.props;
+---
+<div class="graph">
+  <canvas data-graph aria-hidden="true"></canvas>
+  <div class="graph-card" data-graph-card hidden></div>
+  <script type="application/json" id="graph-data" set:html={JSON.stringify({ nodes, links })} />
+  <ul class="sr-only">
+    {nodes.filter((n) => n.href).map((n) => <li><a href={n.href}>{n.label}</a>, {n.meta}</li>)}
+  </ul>
+</div>
+
+<script>
+  type Node = { kind: 'post' | 'topic'; label: string; href?: string; meta: string; category?: string; topics: string[]; r: number; pos: number[] };
+  const { nodes, links } = JSON.parse(document.getElementById('graph-data')!.textContent!) as { nodes: Node[]; links: [number, number, number][] };
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-graph]')!;
+  const ctx = canvas.getContext('2d')!;
+  const card = document.querySelector<HTMLElement>('[data-graph-card]')!;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const COL: Record<string, number[]> = { essays: [233, 231, 226], study: [143, 163, 199], life: [112, 123, 146], build: [201, 185, 143], topic: [233, 231, 226] };
+  const adj = nodes.map(() => new Set<number>());
+  for (const [a, b] of links) { adj[a].add(b); adj[b].add(a); }
+  const ease = nodes.map(() => ({ s: 1, a: 1, label: 0, phase: Math.random() * Math.PI * 2 }));
+  const recent = nodes.map((n) => /20(2[5-9])/.test(n.meta));
+  const dust = Array.from({ length: 700 }, () => [Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 2 - 1].map((v) => v * 2.2).concat(Math.random()));
+
+  let W = 0, H = 0, dpr = 1, cx = 0, cy = 0, unit = 0;
+  let rotY = 0.6, rotX = -0.22, velY = 0, zoom = 0.85, targetZoom = 1;
+  const baseVel = still ? 0 : 0.0011;
+  let drag: { x: number; y: number; moved: number } | null = null;
+  let mouse = { x: -1e4, y: -1e4 }, hover = -1, hoverAt = 0, focus = -1;
+  const t0 = performance.now();
+
+  function resize() {
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    W = canvas.clientWidth; H = canvas.clientHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const wide = W > 820;
+    cx = wide ? W * 0.6 : W * 0.5; cy = wide ? H * 0.5 : H * 0.42;
+    unit = Math.min(wide ? W * 0.36 : W * 0.46, H * 0.4);
+  }
+  function project(p: number[]) {
+    const cY = Math.cos(rotY), sY = Math.sin(rotY), cX = Math.cos(rotX), sX = Math.sin(rotX);
+    const x = p[0] * cY + p[2] * sY;
+    let z = -p[0] * sY + p[2] * cY;
+    const y = p[1] * cX - z * sX;
+    z = p[1] * sX + z * cX;
+    const f = 2.8 / (2.8 + z);
+    return [cx + x * unit * zoom * f, cy + y * unit * zoom * f, f, z];
+  }
+  const rgba = (c: number[], a: number) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+
+  function showCard(i: number) {
+    if (i < 0) { card.hidden = true; return; }
+    const n = nodes[i];
+    card.innerHTML = '';
+    const b = document.createElement('b'); b.textContent = n.label;
+    const m = document.createElement('span'); m.textContent = n.meta;
+    card.append(b, m);
+    if (n.kind === 'post' && n.topics.length) { const t = document.createElement('span'); t.className = 'tags'; t.textContent = n.topics.join(' · '); card.append(t); }
+    const hint = document.createElement('em');
+    hint.textContent = n.kind === 'post' ? 'Click to read' : focus === i ? 'Click to show everything' : 'Click to show only these';
+    card.append(hint);
+    card.hidden = false;
+  }
+
+  canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, moved: 0 }; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', (e) => {
+    mouse = { x: e.clientX, y: e.clientY };
+    if (drag) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      drag.moved += Math.abs(dx) + Math.abs(dy);
+      rotY += dx * 0.005; velY = dx * 0.0009;
+      rotX = Math.max(-1.1, Math.min(1.1, rotX + dy * 0.004));
+      drag.x = e.clientX; drag.y = e.clientY;
+    }
+  });
+  canvas.addEventListener('pointerup', (e) => {
+    const tapped = drag && drag.moved < 6;
+    drag = null;
+    if (!tapped) return;
+    if (e.pointerType === 'touch' && hover !== pick()) { mouse = { x: e.clientX, y: e.clientY }; return; }
+    const i = pick();
+    if (i < 0) { focus = -1; return; }
+    const n = nodes[i];
+    if (n.href) location.href = n.href;
+    else { focus = focus === i ? -1 : i; showCard(i); }
+  });
+  canvas.addEventListener('pointerleave', () => { if (!drag) mouse = { x: -1e4, y: -1e4 }; });
+  canvas.addEventListener('wheel', (e) => { e.preventDefault(); targetZoom = Math.max(0.6, Math.min(2.6, targetZoom * Math.exp(-e.deltaY * 0.0012))); }, { passive: false });
+  addEventListener('resize', resize);
+
+  let P: number[][] = [];
+  function pick() {
+    let best = -1, bd = Infinity;
+    P.forEach(([sx, sy, f, z], i) => {
+      const reach = nodes[i].r * f * ease[i].s + 12;
+      const d = Math.hypot(sx - mouse.x, sy - mouse.y);
+      if (d < reach && d - z * 4 < bd) { bd = d - z * 4; best = i; }
+    });
+    return best;
+  }
+
+  function frame(now: number) {
+    const intro = still ? 1 : Math.min(1, (now - t0) / 1800);
+    const grow = 1 - Math.pow(1 - intro, 3);
+    const time = now / 1000;
+    // the map holds still while you look at a point, then drifts on
+    if (!drag) { rotY += velY; velY += ((hover >= 0 ? 0 : baseVel) - velY) * (hover >= 0 ? 0.12 : 0.02); }
+    zoom += ((grow * targetZoom) - zoom) * 0.08;
+    ctx.clearRect(0, 0, W, H);
+
+    for (const d of dust) {
+      const [sx, sy, f] = project(d);
+      ctx.fillStyle = `rgba(143,163,199,${(0.05 + d[3] * 0.1) * f})`;
+      ctx.fillRect(sx, sy, d[3] * 1.4 * f, d[3] * 1.4 * f);
+    }
+
+    P = nodes.map((n, i) => project(n.pos.map((v, k) => v * grow + (still ? 0 : Math.sin(time * 0.6 + ease[i].phase + k) * 0.012))));
+    const h = drag ? hover : pick();
+    if (h !== hover) { hover = h; hoverAt = now; showCard(h); }
+    const lead = hover >= 0 ? hover : focus;
+    canvas.style.cursor = drag ? 'grabbing' : hover >= 0 ? 'pointer' : 'grab';
+
+    nodes.forEach((n, i) => {
+      const e = ease[i];
+      const near = lead >= 0 && (i === lead || adj[lead].has(i));
+      const ta = lead < 0 ? 1 : near ? 1 : 0.1;
+      const ts = i === hover ? 2.1 : lead >= 0 && near && i !== lead ? 1.35 : 1;
+      e.a += (ta - e.a) * 0.12; e.s += (ts - e.s) * 0.16;
+      const zoomLabel = n.kind === 'post' && lead < 0 ? Math.max(0, Math.min(0.55, (zoom - 1.35) * 0.8)) : 0;
+      const want = (lead >= 0 && near) || n.kind === 'topic' ? 1 : zoomLabel;
+      e.label += Math.sign(want - e.label) * Math.min(0.08, Math.abs(want - e.label));
+      e.label = Math.max(0, Math.min(1, e.label));
+    });
+
+    for (const [a, b, s] of links) {
+      const lit = lead >= 0 && (a === lead || b === lead);
+      const depth = (P[a][2] + P[b][2]) / 2;
+      const alpha = lit ? 0.55 : (s ? 0.16 : 0.07) * depth * Math.min(ease[a].a, ease[b].a) * grow;
+      ctx.strokeStyle = lit ? `rgba(233,231,226,${alpha})` : `rgba(143,163,199,${alpha})`;
+      ctx.lineWidth = lit ? 1 : 0.6;
+      ctx.beginPath(); ctx.moveTo(P[a][0], P[a][1]); ctx.lineTo(P[b][0], P[b][1]); ctx.stroke();
+      if (lit && !still) {
+        const from = a === lead ? P[a] : P[b], to = a === lead ? P[b] : P[a];
+        for (let k = 0; k < 2; k++) {
+          const u = ((now - hoverAt) / 1100 + k / 2) % 1;
+          ctx.fillStyle = `rgba(233,231,226,${0.9 * (1 - u)})`;
+          ctx.beginPath(); ctx.arc(from[0] + (to[0] - from[0]) * u, from[1] + (to[1] - from[1]) * u, 1.6, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+
+    const order = [...P.keys()].sort((p, q) => P[q][3] - P[p][3]);
+    ctx.font = '500 13px "General Sans", sans-serif';
+    for (const i of order) {
+      const n = nodes[i], e = ease[i], [sx, sy, f] = P[i];
+      const col = COL[n.kind === 'topic' ? 'topic' : n.category ?? 'essays'];
+      const r = n.r * f * e.s;
+      const alpha = Math.min(1, (0.35 + f * 0.6) * e.a) * grow;
+      if (i === lead) {
+        ctx.globalCompositeOperation = 'lighter';
+        const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, r * 6);
+        g.addColorStop(0, rgba(col, 0.35)); g.addColorStop(1, rgba(col, 0));
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, r * 6, 0, Math.PI * 2); ctx.fill();
+        ctx.globalCompositeOperation = 'source-over';
+        if (!still) {
+          const u = ((now - hoverAt) % 1600) / 1600;
+          ctx.strokeStyle = rgba(col, 0.5 * (1 - u)); ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.arc(sx, sy, r * (1.4 + u * 3.2), 0, Math.PI * 2); ctx.stroke();
+        }
+      }
+      if (recent[i] && i !== lead && !still) {
+        const tw = 0.5 + 0.5 * Math.sin(time * 2 + e.phase);
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = rgba(col, 0.08 * tw * e.a * grow);
+        ctx.beginPath(); ctx.arc(sx, sy, r * 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.globalCompositeOperation = 'source-over';
+      }
+      if (n.kind === 'topic') {
+        ctx.strokeStyle = rgba(col, alpha); ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = rgba(col, alpha * 0.25); ctx.fill();
+      } else {
+        ctx.fillStyle = rgba(col, alpha);
+        ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill();
+      }
+      if (e.label > 0.02 && i !== hover) {
+        const text = n.label.length > 34 ? n.label.slice(0, 33) + '…' : n.label;
+        ctx.fillStyle = n.kind === 'topic' ? rgba([233, 231, 226], 0.8 * e.label * e.a * grow) : rgba([210, 214, 224], 0.85 * e.label);
+        ctx.fillText(text, sx + r + 7, sy + 4);
+      }
+    }
+
+    if (lead >= 0 && !card.hidden) {
+      const [sx, sy] = P[lead];
+      const right = sx + 260 > W - 16;
+      card.style.transform = `translate(${right ? sx - card.offsetWidth - 22 : sx + 22}px, ${Math.min(H - card.offsetHeight - 16, Math.max(16, sy - 20))}px)`;
+    } else if (lead < 0) card.hidden = true;
+    requestAnimationFrame(frame);
+  }
+  document.fonts.ready.then(() => { resize(); requestAnimationFrame(frame); });
+</script>
