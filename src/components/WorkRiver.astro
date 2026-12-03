@@ -1,0 +1,142 @@
+---
+import { STAGES, USE, ORDER, SHADE, START, END } from '../lib/career';
+
+const x = (y: number) => (10 + ((y - START) / (END - START)) * 980) / 10; // percent across the river
+const data = { stages: STAGES.map(({ id, org, y0, y1, skills }) => ({ id, org, y0, y1, skills })), USE, ORDER, SHADE, START, END };
+---
+<section class="river" aria-labelledby="river-h">
+  <h2 id="river-h" class="sr-only">Career, stage by stage</h2>
+  <div class="river-stage">
+    <div class="river-top">
+      <p class="river-year" data-year>2011</p>
+      <p class="river-tip" data-tip>Each stream is something I learned. Point at one to see where it began.</p>
+    </div>
+    <canvas data-river role="img" aria-label="What I learned at each stage, carried forward as streams of light that widen over time"></canvas>
+    <nav class="river-eras" aria-label="Stages">
+      {STAGES.map((s) => <a href={`#${s.id}`} data-stage={s.id} style={`left:${x(s.y0)}%`}><span class="full">{s.short}</span><span class="abbr">{s.id === 'jhu' ? 'JHU' : s.id === 'lg' ? 'LG' : s.short}</span></a>)}
+    </nav>
+  </div>
+
+  <div class="river-chapters">
+    {STAGES.map((s) => (
+      <article class="rchap grid" id={s.id} data-stage={s.id}>
+        <div class="rc-text">
+          <p class="rc-when">{s.org} · {s.years}</p>
+          <h3>{s.title}</h3>
+          <p class="rc-learned">{s.learned}</p>
+          {s.missing && <p class="rc-missing">What was missing: {s.missing}</p>}
+          <p class="rc-new">New streams here: <b>{s.skills.join(', ')}</b></p>
+        </div>
+        <div class="rc-work">
+          {s.works.length > 0 && (
+            <>
+              <h4>Work from this stage</h4>
+              <div class="rc-shots">
+                {s.works.map((w) => (
+                  <a href={w.href ?? w.frame.full}>
+                    <img src={w.frame.src} alt={w.caption} width={Math.round((w.frame.w / w.frame.h) * 180)} height="180" loading="lazy" />
+                    <span>{w.caption}</span>
+                  </a>
+                ))}
+              </div>
+            </>
+          )}
+          <ul class="rc-did">{s.did.map((d) => <li>{d}</li>)}</ul>
+        </div>
+      </article>
+    ))}
+  </div>
+  <script type="application/json" id="river-data" set:html={JSON.stringify(data)} />
+</section>
+
+<script>
+  type Stage = { id: string; org: string; y0: number; y1: number; skills: string[] };
+  const D = JSON.parse(document.getElementById('river-data')!.textContent!) as { stages: Stage[]; USE: Record<string, number[]>; ORDER: string[]; SHADE: Record<string, number[]>; START: number; END: number };
+  const { stages, USE, ORDER, SHADE, START, END } = D;
+  const cv = document.querySelector<HTMLCanvasElement>('[data-river]')!, ctx = cv.getContext('2d')!;
+  const yearEl = document.querySelector<HTMLElement>('[data-year]')!, tip = document.querySelector<HTMLElement>('[data-tip]')!;
+  const eras = [...document.querySelectorAll<HTMLAnchorElement>('.river-eras a')];
+  const chapters = [...document.querySelectorAll<HTMLElement>('.rchap')];
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // the river's shape, in a 1000 x 300 frame
+  const MID = 150, T = 34, N = 220;
+  const X = (y: number) => 10 + ((y - START) / (END - START)) * 980;
+  const mids = stages.map((s) => (s.y0 + s.y1) / 2);
+  const origin = (k: string) => stages.findIndex((s) => s.skills.includes(k));
+  function use(k: string, y: number) {
+    const st = stages[origin(k)].y0; if (y < st) return 0;
+    const v = USE[k]; let u: number;
+    if (y <= mids[0]) u = v[0]; else if (y >= mids[mids.length - 1]) u = v[v.length - 1];
+    else { const i = mids.findIndex((m, j) => y >= m && y < mids[j + 1]); const t = (y - mids[i]) / (mids[i + 1] - mids[i]); u = v[i] + (v[i + 1] - v[i]) * (t * t * (3 - 2 * t)); }
+    return Math.max(u, 0.3) * Math.min(1, (y - st) / 0.7) ** 1.4;
+  }
+  const YS = Array.from({ length: N + 1 }, (_, k) => START + ((END - START) * k) / N);
+  const th = ORDER.map((k) => YS.map((y) => use(k, y) * T));
+  const tot = YS.map((_, k) => th.reduce((a, r) => a + r[k], 0));
+  let acc = YS.map((_, k) => MID - tot[k] / 2);
+  const bands = ORDER.map((k, j) => { const top = acc, bot = acc.map((a, i) => a + th[j][i]); acc = bot; const o = origin(k); return { k, top, bot, o, st: stages[o].y0, col: SHADE[stages[o].id] }; });
+  const at = (arr: number[], y: number) => { const f = Math.max(0, Math.min(N, ((y - START) / (END - START)) * N)), i = Math.floor(f); return arr[i] + ((arr[i + 1] ?? arr[i]) - arr[i]) * (f - i); };
+
+  // dots drifting downstream; fewer on a phone
+  let seed = 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const density = innerWidth < 700 ? 0.2 : 0.32;
+  const P: { j: number; y: number; v: number; s: number; ph: number; sp: number }[] = [];
+  bands.forEach((b, j) => { const n = Math.round(th[j].reduce((a, v) => a + v, 0) * density);
+    for (let i = 0; i < n; i++) P.push({ j, y: b.st + rnd() * (END - b.st), v: 0.14 + rnd() * 0.72, s: rnd() ** 3 * 2.2 + 0.6, ph: rnd() * 6.28, sp: still ? 0 : 0.05 + rnd() * 0.12 }); });
+
+  let W = 0, H = 0, sx = 1, sy = 1;
+  function size() { const d = Math.min(2, devicePixelRatio || 1), r = cv.getBoundingClientRect(); W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; sx = W / 1000; sy = H / 300; ctx.setTransform(d, 0, 0, d, 0, 0); }
+  addEventListener('resize', size); size();
+
+  // where the reader is: the chapter crossing the reading line sets the year
+  let front = START + 1.2, active = 0;
+  function place() {
+    const line = innerHeight * 0.62; active = 0; let t = 0;
+    chapters.forEach((c, i) => { const r = c.getBoundingClientRect(); if (r.top < line) { active = i; t = Math.min(1, (line - r.top) / r.height); } });
+    const s = stages[active]; front = Math.max(START + 1.2, s.y0 + (s.y1 - s.y0) * t);
+    eras.forEach((a, i) => a.classList.toggle('on', i === active));
+    yearEl.textContent = s.id === 'now' ? 'Now' : String(Math.floor(front));
+  }
+  addEventListener('scroll', place, { passive: true }); place();
+
+  const TIP = tip.textContent;
+  let hov = -1;
+  cv.addEventListener('pointermove', (e) => {
+    const r = cv.getBoundingClientRect(), mx = (e.clientX - r.left) / sx, my = (e.clientY - r.top) / sy;
+    const y = START + ((mx - 10) / 980) * (END - START); let h = -1;
+    if (y <= front) bands.forEach((b, j) => { if (y >= b.st && my >= at(b.top, y) - 1 && my <= at(b.bot, y) + 1) h = j; });
+    if (h !== hov) { hov = h; tip.innerHTML = h < 0 ? TIP! : `<b>${bands[h].k}</b> began at ${stages[bands[h].o].org}. I still use it.`; }
+  });
+  cv.addEventListener('pointerleave', () => { hov = -1; tip.textContent = TIP; });
+  cv.addEventListener('click', () => { if (hov >= 0) document.getElementById(stages[bands[hov].o].id)?.scrollIntoView({ behavior: still ? 'auto' : 'smooth' }); });
+
+  let last = performance.now();
+  function frame(now: number) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    ctx.clearRect(0, 0, W, H);
+    // stage fields, a step in tone
+    stages.forEach((s, i) => { ctx.fillStyle = i === active ? '#121a2a' : i % 2 ? '#0f1522' : '#0d121d'; ctx.fillRect(X(s.y0) * sx, 0, (X(s.y1) - X(s.y0)) * sx, H); });
+    ctx.globalCompositeOperation = 'lighter';
+    for (const q of P) {
+      const b = bands[q.j];
+      q.y += q.sp * dt; if (q.y > END) q.y = b.st;
+      if (q.y > front) continue;
+      const top = at(b.top, q.y), bot = at(b.bot, q.y); if (bot - top < 0.3) continue;
+      const tw = 0.55 + 0.45 * Math.sin(now / 700 + q.ph), dim = hov < 0 || hov === q.j ? 1 : 0.12, fade = Math.min(1, (front - q.y) * 3 + 0.2);
+      ctx.fillStyle = `rgba(${b.col[0]},${b.col[1]},${b.col[2]},${tw * dim * fade * (q.s > 1.4 ? 0.95 : 0.6)})`;
+      ctx.beginPath(); ctx.arc(X(q.y) * sx, (top + (bot - top) * q.v) * sy, q.s * 0.6, 0, 6.283); ctx.fill();
+    }
+    const k = Math.round(((front - START) / (END - START)) * N), fx = X(front) * sx, fy = MID * sy, rr = (tot[k] / 2) * sy * 0.7 + 8;
+    const g = ctx.createRadialGradient(fx, fy, 0, fx, fy, rr); g.addColorStop(0, 'rgba(255,245,220,.22)'); g.addColorStop(1, 'rgba(255,245,220,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(fx, fy, rr, 0, 6.283); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+    // names at the front, for streams wide enough to carry one
+    ctx.font = '500 11px "Pretendard Variable", sans-serif'; ctx.textAlign = 'right'; ctx.shadowColor = '#0d111a'; ctx.shadowBlur = 6;
+    bands.forEach((b, j) => { if (front < b.st + 0.3) return; const tp = b.top[k], bt = b.bot[k]; if ((bt - tp) * sy < 12) return;
+      ctx.fillStyle = hov < 0 || hov === j ? '#e9e7e2' : 'rgba(233,231,226,.25)'; ctx.fillText(b.k, fx - rr * 0.55 - 6, ((tp + bt) / 2) * sy + 4); });
+    ctx.shadowBlur = 0;
+    requestAnimationFrame(frame);
+  }
+  document.fonts.ready.then(() => requestAnimationFrame(frame));
+</script>

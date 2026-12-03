@@ -77,14 +77,3 @@ export function related(post: Post, posts: Post[], n = 3): Post[] {
     .slice(0, n)
     .map((x) => x.p);
 }
-
-const pick = (slug: string) => framesOf(slug)[0];
-export const WORK = [
-  { title: 'Kaia', what: 'Web3 initiatives', when: 'Now', frames: [] as Frame[], text: 'Leading Web3 initiatives at Kaia. A case study of this work is being written.' },
-  { title: 'LINE+', what: 'Global feature campaigns', when: '2018 – 2019', frames: framesOf('_portfolio').slice(0, 5) },
-  {
-    title: 'Design Leadership, Johns Hopkins Carey', what: 'Weekly course notes', when: '2017', href: '/study-notes/',
-    frames: ['w2-empathize', 'w3-define', 'w4-persona', 'w5-social-pressure-mindfulness', 'afterglow-of-the-eight-weeks'].map(pick).filter(Boolean),
-  },
-  { title: 'LG Electronics', what: 'Sustainability reports', when: '2011 – 2016', frames: framesOf('_portfolio').slice(5) },
-];

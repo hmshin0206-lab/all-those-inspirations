@@ -317,3 +317,53 @@ body.bare { overflow: hidden; }
   body.menu-open .menu > div { position: static; padding: 0 0 8px 16px; background: none; min-width: 0; }
   body.menu-open .nav .button { margin-top: 12px; justify-content: center; min-height: 48px; }
 }
+/* menu type: Regular at a smaller size reads rounder than Thin; the page text stays Thin */
+.nav nav { font-size: 15px; font-weight: 400; letter-spacing: 0.01em; }
+.nav .button { font-size: 15px; }
+@media (max-width: 700px) { body.menu-open .nav nav { font-size: 17px; } .burger { font-size: 15px; font-weight: 400; } }
+
+/* work: the river of what I learned stays at the top while the chapters pass under it */
+.river { margin-top: clamp(40px, 5vw, 72px); }
+.river-stage { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 12px var(--m) 10px; max-width: calc(1280px + 2 * var(--m)); margin-inline: auto; }
+.river-top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.river-year { font-weight: 700; font-size: clamp(2.25rem, 5vw, 4.5rem); letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+.river-tip { font-size: var(--step-small); color: var(--muted); text-align: right; max-width: 26em; }
+.river-tip b { color: var(--star); font-weight: 500; }
+.river canvas { display: block; width: 100%; height: min(40vh, 380px); cursor: crosshair; }
+.river-eras { position: relative; height: 24px; margin-top: 4px; }
+.river-eras a { position: absolute; top: 0; font-size: 13px; font-weight: 400; color: var(--muted); text-decoration: none; white-space: nowrap; }
+.river-eras a.on { color: var(--ink); font-weight: 600; }
+.river-chapters { padding-bottom: 20px; }
+.rchap { min-height: 70vh; padding-top: 72px; align-items: start; scroll-margin-top: calc(min(40vh, 380px) + 120px); }
+.rc-text { grid-column: 1 / 6; }
+.rc-when { font-size: 14px; font-weight: 500; color: var(--star); }
+.rchap h3 { margin-top: 8px; font-size: var(--step-head); font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; }
+.rc-learned { margin-top: 14px; font-size: var(--step-lead); line-height: 1.4; }
+.rc-missing { margin-top: 14px; color: var(--star); }
+.rc-new { margin-top: 14px; font-size: var(--step-small); color: var(--muted); }
+.rc-new b { color: var(--ink); font-weight: 500; }
+.rc-work { grid-column: 7 / 13; }
+.rc-work h4 { font-size: 14px; font-weight: 500; margin-bottom: 10px; }
+.rc-shots { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: thin; }
+.rc-shots a { flex: none; text-decoration: none; color: var(--muted); font-size: 12px; transition: transform 200ms var(--ease-out); }
+.rc-shots a:hover { transform: translateY(-3px); color: var(--ink); }
+.rc-shots img { height: 180px; width: auto; background: var(--surface); margin-bottom: 6px; }
+.rc-did { list-style: none; margin-top: 16px; display: grid; gap: 8px; }
+.rc-did li { padding-left: 16px; position: relative; }
+.rc-did li::before { content: ''; position: absolute; left: 2px; top: 0.68em; width: 5px; height: 5px; border-radius: 50%; background: var(--star); opacity: 0.7; }
+@media (max-width: 900px) {
+  .river canvas { height: 26vh; }
+  .river-tip { display: none; }
+  .river-eras a { font-size: 11px; }
+  .rchap { min-height: 0; padding-top: 56px; scroll-margin-top: calc(26vh + 110px); }
+  .rc-text, .rc-work { grid-column: 1 / -1; }
+  .rc-work { margin-top: 24px; }
+  .rc-shots img { height: 120px; }
+}
+.river-eras .abbr { display: none; }
+@media (max-width: 900px) { .river-eras .full { display: none; } .river-eras .abbr { display: inline; } }
+.river-stage { max-width: none; margin-inline: 0; }
+.river canvas { height: min(32vh, 300px); }
+.rchap { min-height: 55vh; scroll-margin-top: calc(min(32vh, 300px) + 120px); }
+@media (max-width: 900px) { .river canvas { height: 24vh; } .rchap { min-height: 0; scroll-margin-top: calc(24vh + 100px); } }
+.river-stage::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 36px; background: linear-gradient(var(--bg), transparent); pointer-events: none; }

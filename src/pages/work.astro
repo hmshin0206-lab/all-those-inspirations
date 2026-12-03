@@ -1,19 +1,20 @@
 ---
 import { getEntry, render } from 'astro:content';
 import Base from '../layouts/Base.astro';
-import WorkStrips from '../components/WorkStrips.astro';
+import WorkRiver from '../components/WorkRiver.astro';
+import { LEAD } from '../lib/career';
 
 const { Content } = await render((await getEntry('pages', 'portfolio'))!);
 ---
-<Base title="Work" description="Heather Shin's career and selected work.">
+<Base title="Work" description="Heather Shin's career, from LG Electronics to LINE+ to Kaia, as one story.">
   <header class="page-head grid">
     <h1 data-rise>Work</h1>
-    <p>Consumer tech at LG, messaging platforms at LINE+, Web3 at Kaia: fifteen years across product, growth and storytelling.</p>
+    <p>{LEAD}</p>
     <span class="count">2011 – now</span>
   </header>
-  <WorkStrips link={false} />
-  <section class="post-body flip grid" aria-labelledby="archive-h">
-    <aside><h2 id="archive-h">Campaign archive</h2><p>Videos and promotion pages from the campaigns above, as first published on the old blog.</p></aside>
+  <WorkRiver />
+  <section class="post-body flip grid" id="archive" aria-labelledby="archive-h">
+    <aside><h2 id="archive-h">Campaign archive</h2><p>Videos and promotion pages from the LINE+ campaigns, as first published on the old blog.</p></aside>
     <div class="prose"><Content /></div>
   </section>
 </Base>
