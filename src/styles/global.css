@@ -322,48 +322,61 @@ body.bare { overflow: hidden; }
 .nav .button { font-size: 15px; }
 @media (max-width: 700px) { body.menu-open .nav nav { font-size: 17px; } .burger { font-size: 15px; font-weight: 400; } }
 
-/* work: the river of what I learned stays at the top while the chapters pass under it */
-.river { margin-top: clamp(40px, 5vw, 72px); }
-.river-stage { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 12px var(--m) 10px; max-width: calc(1280px + 2 * var(--m)); margin-inline: auto; }
-.river-top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
-.river-year { font-weight: 700; font-size: clamp(2.25rem, 5vw, 4.5rem); letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
-.river-tip { font-size: var(--step-small); color: var(--muted); text-align: right; max-width: 26em; }
-.river-tip b { color: var(--star); font-weight: 500; }
-.river canvas { display: block; width: 100%; height: min(40vh, 380px); cursor: crosshair; }
-.river-eras { position: relative; height: 24px; margin-top: 4px; }
-.river-eras a { position: absolute; top: 0; font-size: 13px; font-weight: 400; color: var(--muted); text-decoration: none; white-space: nowrap; }
-.river-eras a.on { color: var(--ink); font-weight: 600; }
-.river-chapters { padding-bottom: 20px; }
-.rchap { min-height: 70vh; padding-top: 72px; align-items: start; scroll-margin-top: calc(min(40vh, 380px) + 120px); }
-.rc-text { grid-column: 1 / 6; }
-.rc-when { font-size: 14px; font-weight: 500; color: var(--star); }
-.rchap h3 { margin-top: 8px; font-size: var(--step-head); font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; }
-.rc-learned { margin-top: 14px; font-size: var(--step-lead); line-height: 1.4; }
-.rc-missing { margin-top: 14px; color: var(--star); }
-.rc-new { margin-top: 14px; font-size: var(--step-small); color: var(--muted); }
-.rc-new b { color: var(--ink); font-weight: 500; }
-.rc-work { grid-column: 7 / 13; }
-.rc-work h4 { font-size: 14px; font-weight: 500; margin-bottom: 10px; }
-.rc-shots { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: thin; }
-.rc-shots a { flex: none; text-decoration: none; color: var(--muted); font-size: 12px; transition: transform 200ms var(--ease-out); }
-.rc-shots a:hover { transform: translateY(-3px); color: var(--ink); }
-.rc-shots img { height: 180px; width: auto; background: var(--surface); margin-bottom: 6px; }
-.rc-did { list-style: none; margin-top: 16px; display: grid; gap: 8px; }
-.rc-did li { padding-left: 16px; position: relative; }
-.rc-did li::before { content: ''; position: absolute; left: 2px; top: 0.68em; width: 5px; height: 5px; border-radius: 50%; background: var(--star); opacity: 0.7; }
+
+/* work: the journey map stays at the top while the chapters scroll under it.
+   One type scale on this page only: title 40-56, stage 22-26, text 17-19, labels 13-14. Labels in Regular so small type stays readable. */
+.journey-map { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 16px var(--m) 20px; margin-top: 48px; }
+.journey-map svg { display: block; width: 100%; }
+.journey-map .seg rect.even { fill: #0f1420; }
+.journey-map .seg rect.odd { fill: #121a28; }
+.journey-map .seg rect { transition: fill 300ms; }
+.journey-map .sk line { stroke: #3d4961; stroke-width: 2; vector-effect: non-scaling-stroke; transition: stroke 300ms; }
+[data-active="lg"] .seg[data-stage="lg"] rect, [data-active="jhu"] .seg[data-stage="jhu"] rect, [data-active="line"] .seg[data-stage="line"] rect, [data-active="kaia"] .seg[data-stage="kaia"] rect { fill: #1a2438; }
+[data-active="lg"] .sk[data-stage="lg"] line, [data-active="jhu"] .sk[data-stage="jhu"] line, [data-active="line"] .sk[data-stage="line"] line, [data-active="kaia"] .sk[data-stage="kaia"] line { stroke: var(--star); }
+.map-labels { position: absolute; inset: 16px var(--m) auto; pointer-events: none; }
+.map-labels a { position: absolute; top: 0; padding: 8px 10px; display: flex; flex-direction: column; text-decoration: none; pointer-events: auto; font-size: var(--step-small); font-weight: 400; line-height: 1.3; overflow: hidden; }
+.map-labels a b { font-weight: 600; white-space: nowrap; }
+.map-labels a span { color: var(--muted); white-space: nowrap; }
+[data-active="lg"] a[data-stage="lg"] b, [data-active="jhu"] a[data-stage="jhu"] b, [data-active="line"] a[data-stage="line"] b, [data-active="kaia"] a[data-stage="kaia"] b { color: var(--star); }
+.sk-label { position: absolute; transform: translateY(-50%); margin-top: -11px; font-size: var(--step-small); font-weight: 400; color: var(--muted); white-space: nowrap; padding-left: 2px; transition: color 300ms; }
+.sk-label::before { content: ''; position: absolute; left: -12px; top: calc(50% + 11px); width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: #56647e; transition: background-color 300ms; }
+[data-active="lg"] .sk-label[data-stage="lg"], [data-active="jhu"] .sk-label[data-stage="jhu"], [data-active="line"] .sk-label[data-stage="line"], [data-active="kaia"] .sk-label[data-stage="kaia"] { color: var(--ink); }
+[data-active="lg"] .sk-label[data-stage="lg"]::before, [data-active="jhu"] .sk-label[data-stage="jhu"]::before, [data-active="line"] .sk-label[data-stage="line"]::before, [data-active="kaia"] .sk-label[data-stage="kaia"]::before { background: var(--star); }
+
+.chapters { padding-bottom: 40px; }
+.chapter { padding-top: clamp(72px, 8vw, 120px); align-items: start; scroll-margin-top: 320px; }
+.chapter .when { grid-column: 1 / 4; position: sticky; top: 340px; }
+.chapter .years { font-size: clamp(1.375rem, 1.2rem + 0.5vw, 1.625rem); font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; }
+.chapter .org { margin-top: 4px; font-size: var(--step-small); font-weight: 400; color: var(--muted); }
+.chapter .mini, .chapter .new { display: none; }
+.chapter .chap-body { grid-column: 4 / 12; }
+.chapter h2 { font-size: clamp(2.5rem, 1.9rem + 1.8vw, 3.5rem); font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; }
+.chapter .learned { margin-top: 16px; font-size: var(--step-body); line-height: 1.55; max-width: 34em; }
+.case { margin-top: 36px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 28px; padding: 24px; background: var(--surface); }
+.case.no-picture { grid-template-columns: 1fr; }
+.case img { width: 100%; height: auto; max-height: 340px; object-fit: cover; object-position: top; background: var(--field); }
+.case h3 { font-size: var(--step-body); font-weight: 600; line-height: 1.35; }
+.case h3 a { text-decoration: underline; text-underline-offset: 0.18em; }
+.case dl { margin-top: 16px; display: grid; gap: 12px; }
+.case dl div { display: grid; grid-template-columns: 5em minmax(0, 1fr); gap: 12px; }
+.case dt { font-size: var(--step-small); font-weight: 400; color: var(--muted); padding-top: 3px; }
+.case dd { font-size: var(--step-body); line-height: 1.5; }
+.also { list-style: none; margin-top: 24px; display: grid; gap: 10px; max-width: 40em; font-size: var(--step-body); color: var(--muted); }
+.also li { padding-left: 20px; position: relative; }
+.also li::before { content: ''; position: absolute; left: 2px; top: 0.75em; width: 8px; height: 2px; background: #56647e; }
+.next { margin-top: 28px; font-size: var(--step-body); font-weight: 400; line-height: 1.5; color: var(--star); max-width: 34em; }
 @media (max-width: 900px) {
-  .river canvas { height: 26vh; }
-  .river-tip { display: none; }
-  .river-eras a { font-size: 11px; }
-  .rchap { min-height: 0; padding-top: 56px; scroll-margin-top: calc(26vh + 110px); }
-  .rc-text, .rc-work { grid-column: 1 / -1; }
-  .rc-work { margin-top: 24px; }
-  .rc-shots img { height: 120px; }
+  .journey-map { display: none; }
+  .chapter { scroll-margin-top: 24px; padding-top: 64px; }
+  .chapter .when, .chapter .chap-body { grid-column: 1 / -1; position: static; }
+  .chapter .when { margin-bottom: 16px; }
+  .chapter h2 { font-size: clamp(2rem, 7vw, 2.5rem); }
+  .chapter .mini { display: flex; gap: 3px; margin-top: 12px; height: 6px; }
+  .chapter .mini i { background: var(--field); }
+  .chapter .mini i.on { background: var(--star); }
+  .chapter .new { display: block; margin-top: 10px; font-size: var(--step-small); font-weight: 400; color: var(--muted); }
+  .case { grid-template-columns: 1fr; padding: 20px; gap: 20px; }
+  .case dl div { grid-template-columns: 1fr; gap: 2px; }
 }
-.river-eras .abbr { display: none; }
-@media (max-width: 900px) { .river-eras .full { display: none; } .river-eras .abbr { display: inline; } }
-.river-stage { max-width: none; margin-inline: 0; }
-.river canvas { height: min(32vh, 300px); }
-.rchap { min-height: 55vh; scroll-margin-top: calc(min(32vh, 300px) + 120px); }
-@media (max-width: 900px) { .river canvas { height: 24vh; } .rchap { min-height: 0; scroll-margin-top: calc(24vh + 100px); } }
-.river-stage::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 36px; background: linear-gradient(var(--bg), transparent); pointer-events: none; }
+.journey-map::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 40px; background: linear-gradient(var(--bg), transparent); pointer-events: none; }
+@media (max-width: 900px) { .case img { max-height: 240px; } }

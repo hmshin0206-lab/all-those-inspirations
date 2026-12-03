@@ -1,7 +1,7 @@
 ---
 import { getEntry, render } from 'astro:content';
 import Base from '../layouts/Base.astro';
-import WorkRiver from '../components/WorkRiver.astro';
+import WorkJourney from '../components/WorkJourney.astro';
 import { LEAD } from '../lib/career';
 
 const { Content } = await render((await getEntry('pages', 'portfolio'))!);
@@ -12,7 +12,7 @@ const { Content } = await render((await getEntry('pages', 'portfolio'))!);
     <p>{LEAD}</p>
     <span class="count">2011 – now</span>
   </header>
-  <WorkRiver />
+  <WorkJourney />
   <section class="post-body flip grid" id="archive" aria-labelledby="archive-h">
     <aside><h2 id="archive-h">Campaign archive</h2><p>Videos and promotion pages from the LINE+ campaigns, as first published on the old blog.</p></aside>
     <div class="prose"><Content /></div>
