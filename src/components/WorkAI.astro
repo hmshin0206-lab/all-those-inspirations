@@ -1,0 +1,70 @@
+---
+// Chapter V: how I work with AI, shown on one real case, the making of this page.
+// Everything here happened while building the site (December 2026); nothing is a mock-up.
+interface Props { posts: number }
+const { posts } = Astro.props;
+
+const calls = [
+  ['A route that rises from LG to Kaia.', 'Rejected. It made each job look better than the one before. Every skill now gets a line of the same weight.'],
+  ['A river drawn with hundreds of diamond-shaped stars.', 'Replaced with plain dots, then with plain lines. That much sparkle read as decoration, and it repeated the home page.'],
+  ['Review: set the text in Regular 400, not Thin.', 'Kept Thin. I made the text larger, the line spacing looser and the lines shorter instead.'],
+  ['Review: cut the menu to Work, Writing and About.', 'Taken.'],
+  ['Review: one equal-weight timeline and one case per chapter.', 'Taken, then reworked into this page.'],
+];
+---
+<section class="wk-ai grid" id="ai" data-chapter data-stage="ai" aria-labelledby="ai-h">
+  <p class="wk-folio"><span>V</span><span>Working with AI</span><span>2025 – now</span></p>
+  <header class="wk-ai-head">
+    <h2 id="ai-h">AI explores, I decide</h2>
+    <p class="wk-body">At Kaia I use AI-assisted analysis to automate routine data work and pull out what a decision needs. I can’t show that work here, so this is a case I can show in full: how this page was made. I am not a developer; I built the site with an AI coding assistant and had a second AI review it.</p>
+  </header>
+
+  <ol class="wk-steps">
+    <li>
+      <details name="ai-step" open>
+        <summary><span class="k">1</span>The problem</summary>
+        <div class="wk-step">
+          <p class="wk-body">Show fifteen years as one story, in three industries, without making the later jobs look better than the earlier ones.</p>
+        </div>
+      </details>
+    </li>
+    <li>
+      <details name="ai-step">
+        <summary><span class="k">2</span>Exploring with AI</summary>
+        <div class="wk-step">
+          <p class="wk-body">The coding assistant built rough drafts I could open in a browser and compare side by side: a rising route between jobs, rings that widen, a river of stars. Then I asked ChatGPT for a blunt design review and brought its notes back.</p>
+          <div class="wk-proofs">
+            <figure class="mat">
+              <img src="/images/work/draft-rising-line.jpg" alt="Early draft: the career drawn as a dotted route rising from LG Electronics on the left to Kaia on the right" width="960" height="390" loading="lazy" />
+              <figcaption><b>Draft A, a rising route.</b> Rejected.</figcaption>
+            </figure>
+            <figure class="mat">
+              <img src="/images/work/draft-river-of-stars.jpg" alt="Later draft: skills drawn as streams of star-like dots that widen from 2011 to 2024" width="960" height="600" loading="lazy" />
+              <figcaption><b>Draft C3, a river of stars.</b> Replaced by the lines above.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </details>
+    </li>
+    <li>
+      <details name="ai-step">
+        <summary><span class="k">3</span>The calls I made</summary>
+        <div class="wk-step">
+          <table class="wk-calls">
+            <thead><tr><th scope="col">Proposed</th><th scope="col">What I decided</th></tr></thead>
+            <tbody>{calls.map(([a, b]) => <tr><td>{a}</td><td>{b}</td></tr>)}</tbody>
+          </table>
+        </div>
+      </details>
+    </li>
+    <li>
+      <details name="ai-step">
+        <summary><span class="k">4</span>The result</summary>
+        <div class="wk-step">
+          <p class="wk-body">This page, built in Astro and published on Vercel. The home page works the same way: the computer places each of my {posts} posts by the words they share, so posts that think alike sit together, and I decided how it looks and what it leaves out.</p>
+          <p class="wk-body">What I keep from it: the tool is fast at making options; the judgement about what a page says about a person stays with me. I wrote more about that in <a href="/posts/how-to-work-with-ai-not-just-use-it/">How to Work with AI, Not Just Use It</a>.</p>
+        </div>
+      </details>
+    </li>
+  </ol>
+</section>
