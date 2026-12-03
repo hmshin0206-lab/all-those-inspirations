@@ -180,7 +180,7 @@ const { nodes, links } = Astro.props;
     }
 
     const order = [...P.keys()].sort((p, q) => P[q][3] - P[p][3]);
-    ctx.font = '500 13px "General Sans", sans-serif';
+    ctx.font = '500 13px "Pretendard Variable", Pretendard, sans-serif';
     for (const i of order) {
       const n = nodes[i], e = ease[i], [sx, sy, f] = P[i];
       const col = COL[n.kind === 'topic' ? 'topic' : n.category ?? 'essays'];
