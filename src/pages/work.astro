@@ -1,16 +1,14 @@
 ---
 import { getEntry, render } from 'astro:content';
 import Base from '../layouts/Base.astro';
-import WorkTimeline from '../components/WorkTimeline.astro';
 import WorkAI from '../components/WorkAI.astro';
-import { LEAD, STAGES, KAIA_ROLES, type Plate } from '../lib/career';
+import { LEAD, STAGES, KAIA_ROLES } from '../lib/career';
 import { allPosts } from '../lib/posts';
 
 const { Content } = await render((await getEntry('pages', 'portfolio'))!);
 const posts = (await allPosts()).length;
-const shape = (p: Plate) => (p.frame.w > p.frame.h ? 'wide' : 'tall');
 ---
-<Base title="Work" description="Heather Shin's career, from LG Electronics to LINE+ to Kaia, as one story, and how she works with AI.">
+<Base title="Work" description="Heather Shin's career, from LG Electronics to LINE+ to Kaia, one screen per chapter, and how she works with AI.">
   <div class="wk">
     <header class="wk-head grid">
       <p class="wk-folio"><span>Heather Shin</span><span>Work</span><span>2011 – now</span></p>
@@ -23,52 +21,29 @@ const shape = (p: Plate) => (p.frame.w > p.frame.h ? 'wide' : 'tall');
       </ol>
     </header>
 
-    <WorkTimeline />
-
     {STAGES.map((s) => (
-      <article class={`wk-ch grid wk-${s.layout}`} id={s.id} data-chapter data-stage={s.id} aria-labelledby={`${s.id}-h`}>
+      <article class="wk-spread grid" id={s.id} aria-labelledby={`${s.id}-h`}>
         <p class="wk-folio"><span>{s.num}</span><span>{s.org}</span><span>{s.years}</span></p>
         <div class="wk-text">
           <p class="wk-year" aria-hidden="true">{s.years.split(' ')[0]}</p>
           <h2 id={`${s.id}-h`}>{s.title}</h2>
-          <dl class="wk-facts">
-            <div><dt>The role</dt><dd>{s.role}</dd></div>
-            <div><dt>The work</dt><dd>{s.work}</dd></div>
-            <div><dt>What came of it</dt><dd>{s.result}</dd></div>
-          </dl>
-          {s.turn && <p class="wk-turn"><span>Turning point</span>{s.turn}</p>}
-          {s.now && <p class="wk-turn wk-now"><span>Now</span>{s.now}</p>}
-          <p class="wk-began">Lines that began here: {s.skills.map((k) => k.name).join(', ')}</p>
+          <ul class="wk-points">{s.points.map(([k, v]) => <li><span>{k}</span>{v}</li>)}</ul>
         </div>
-
-        <div class="wk-plates">
-          {s.lead.map((p) => (
-            <figure class={`mat lead ${shape(p)}`}>
-              {p.href ? <a href={p.href}><img src={p.frame.full} alt={p.caption} width={p.frame.w} height={p.frame.h} loading="lazy" /></a>
-                      : <img src={p.frame.full} alt={p.caption} width={p.frame.w} height={p.frame.h} loading="lazy" />}
-              <figcaption><b>{p.caption}</b> {p.credit}</figcaption>
+        <div class="wk-pic">
+          {s.plate ? (
+            <figure class={`mat ${s.plate.frame.w > s.plate.frame.h ? 'wide' : 'tall'}`}>
+              {s.plate.href ? <a href={s.plate.href}><img src={s.plate.frame.full} alt={s.plate.caption} width={s.plate.frame.w} height={s.plate.frame.h} loading="lazy" /></a>
+                            : <img src={s.plate.frame.full} alt={s.plate.caption} width={s.plate.frame.w} height={s.plate.frame.h} loading="lazy" />}
+              <figcaption><b>{s.plate.caption}</b> {s.plate.credit}</figcaption>
             </figure>
-          ))}
-          {s.notes.length > 0 && (
-            <div class="notes">
-              {s.notes.map((p) => (
-                <figure class="mat note">
-                  {p.href ? <a href={p.href}><img src={p.frame.src} alt={p.caption} width={p.frame.w} height={p.frame.h} loading="lazy" /></a>
-                          : <img src={p.frame.src} alt={p.caption} width={p.frame.w} height={p.frame.h} loading="lazy" />}
-                  <figcaption><b>{p.caption}</b> {p.credit}</figcaption>
-                </figure>
-              ))}
-            </div>
-          )}
-          {s.layout === 'diagram' && (
-            <figure class="mat lead wk-roles">
-              <ol>
-                {KAIA_ROLES.map((r, i) => <li><span class="k">{i + 1}</span><b>{r.role}</b><span>{r.what}</span></li>)}
-              </ol>
+          ) : (
+            <figure class="mat wk-roles">
+              <ol>{KAIA_ROLES.map((r, i) => <li><span class="k">{i + 1}</span><b>{r.role}</b><span>{r.what}</span></li>)}</ol>
               <figcaption><b>Three roles at Kaia, 2022 – now,</b> in the order I held them.</figcaption>
             </figure>
           )}
         </div>
+        <dl class="wk-figures">{s.figures.map(([n, t]) => <div><dt>{n}</dt><dd>{t}</dd></div>)}</dl>
       </article>
     ))}
 
