@@ -4,7 +4,7 @@ import '../styles/global.css';
 interface Props { title?: string; description?: string; image?: string; tone?: 'light' | 'dark'; bare?: boolean }
 const SITE = 'All Those Inspirations';
 const { title, description = "Heather Shin's notes on tech, change, and growth.", image, tone = 'light', bare = false } = Astro.props;
-const nav = [['Essays', '/essays/'], ['Study Notes', '/study-notes/'], ['Build Log', '/build-log/'], ['Work', '/work/'], ['About', '/now/']];
+const writing = [['Essays', '/essays/'], ['Study Notes', '/study-notes/'], ['Archive', '/archive/']];
 const here = Astro.url.pathname;
 ---
 <!doctype html>
@@ -25,8 +25,14 @@ const here = Astro.url.pathname;
   <body class:list={{ dark: tone === 'dark', bare }}>
     <header class="nav">
       <a class="wordmark" href="/">Heather Shin</a>
-      <nav aria-label="Main">
-        {nav.map(([label, href]) => <a href={href} aria-current={here.startsWith(href) ? 'page' : undefined}>{label}</a>)}
+      <button class="burger" type="button" aria-expanded="false" aria-controls="main-nav">Menu</button>
+      <nav id="main-nav" aria-label="Main">
+        <a href="/work/" aria-current={here.startsWith('/work/') ? 'page' : undefined}>Work</a>
+        <details class="menu">
+          <summary aria-current={writing.some(([, h]) => here.startsWith(h)) ? 'page' : undefined}>Writing</summary>
+          <div>{writing.map(([label, href]) => <a href={href} aria-current={here.startsWith(href) ? 'page' : undefined}>{label}</a>)}</div>
+        </details>
+        <a href="/now/" aria-current={here.startsWith('/now/') ? 'page' : undefined}>About</a>
         <a class="button" href="mailto:hmshin0206@gmail.com">Email Heather</a>
       </nav>
     </header>
@@ -35,6 +41,7 @@ const here = Astro.url.pathname;
       <span>{SITE}, notes since 2017</span>
       <nav aria-label="Elsewhere">
         <a href="/archive/">Archive</a>
+        <a href="/build-log/">Build Log</a>
         <a href="https://www.linkedin.com/in/heemyung-shin-71284b47/">LinkedIn</a>
         <a href="https://www.threads.com/@hm.shin">Threads</a>
         <a href="mailto:hmshin0206@gmail.com">Email</a>
@@ -42,6 +49,14 @@ const here = Astro.url.pathname;
       <span>© {new Date().getFullYear()} Heather Shin</span>
     </footer>}
     <script>
+      // Menu: the phone menu opens from one button; the Writing list closes when you click elsewhere.
+      const burger = document.querySelector<HTMLButtonElement>('.burger');
+      burger?.addEventListener('click', () => {
+        const open = burger.getAttribute('aria-expanded') !== 'true';
+        burger.setAttribute('aria-expanded', String(open)); burger.textContent = open ? 'Close' : 'Menu';
+        document.body.classList.toggle('menu-open', open);
+      });
+      document.addEventListener('click', (e) => document.querySelectorAll<HTMLDetailsElement>('details.menu[open]').forEach((d) => { if (!d.contains(e.target as Node)) d.open = false; }));
       // Long-form text rises paragraph by paragraph past the first screen.
       document.querySelectorAll('.prose > *').forEach((el) => { if (el.getBoundingClientRect().top > innerHeight) el.setAttribute('data-rise', ''); });
       // Entrances: each [data-rise] rises once as it enters, staggered among its siblings.
